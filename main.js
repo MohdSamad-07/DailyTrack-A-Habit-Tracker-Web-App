@@ -1,3 +1,4 @@
+const habits = document.querySelectorAll('.habit-btn');
 const themeBtn = document.querySelector('#theme');
 const modalContainer = document.querySelector('.modal-container');
 const habitContainer = document.querySelector('.habit-container');
@@ -10,115 +11,128 @@ const deleteBtn = document.querySelector('#delete');
 const contextMenu = document.querySelector('.context-menu');
 let habitToBeDeleted;
 
+// FUNCTIONS
+
 const storage = {
-  saveTheme(value) {
-    try {
-      localStorage.setItem('habitsapp.theme', `${value}`);
-    } catch (e) {
-      console.error('Failed to save theme:', e);
-    }
-  },
-  checkTheme() {
-    return localStorage.getItem('habitsapp.theme');
-  },
-  saveHabit(object) {
-    const currentHabits = storage.getHabits();
-    currentHabits.push(object);
-    localStorage.setItem('habitsapp.habits', JSON.stringify(currentHabits));
-  },
-  getHabits() {
-    let currentHabits;
-    if (localStorage.getItem('habitsapp.habits') === null) {
-      currentHabits = [];
-    } else {
-      currentHabits = JSON.parse(localStorage.getItem('habitsapp.habits'));
-    }
-    return currentHabits;
-  },
-  habitStatus(id) {
-    const currentHabits = storage.getHabits();
-    currentHabits.forEach(habit => {
-      if (habit.id !== Number(id)) return;
-      habit.completed = !habit.completed; // Toggle completion
-    });
-    localStorage.setItem('habitsapp.habits', JSON.stringify(currentHabits));
-  },
-  deleteHabit(id) {
-    const currentHabits = storage.getHabits();
-    const index = currentHabits.findIndex(habit => habit.id === Number(id));
-    if (index !== -1) {
-      currentHabits.splice(index, 1);
-      localStorage.setItem('habitsapp.habits', JSON.stringify(currentHabits));
-    }
-  }
-};
+ saveTheme(value){
+   localStorage.setItem('habitsapp.theme', `${value}`);
+ },
+ checkTheme(){
+   return localStorage.getItem('habitsapp.theme');
+ },
+ saveHabit(object) {
+   const currentHabits = storage.getHabits();
+   if(currentHabits === null || currentHabits === '') {
+     localStorage.setItem('habitsapp.habits', JSON.stringify(object));
+   } else {
+     currentHabits.push(object);
+     localStorage.setItem('habitsapp.habits', JSON.stringify(currentHabits));
+   }
+ },
+ getHabits(){
+   let currentHabits;
+   if (localStorage.getItem('habitsapp.habits') === null){
+     currentHabits = [];
+   } else {
+     currentHabits = JSON.parse(localStorage.getItem('habitsapp.habits'));
+   }
+   return currentHabits;
+ },
+ habitStatus(id){
+   const currentHabits = storage.getHabits();
+   currentHabits.forEach(habit => {
+     if(habit.id !== Number(id)) return;
+     habit.completed === true ? habit.completed = false : habit.completed = true;
+   });
+   localStorage.setItem('habitsapp.habits', JSON.stringify(currentHabits));
+ },
+ deleteHabit(id){
+   const currentHabits = storage.getHabits();
+   
+   currentHabits.forEach((habit, index) => {
+     if(habit.id === Number(id)){
+       currentHabits.splice(index, 1);
+     }
+     localStorage.setItem('habitsapp.habits', JSON.stringify(currentHabits));
+   })
+ }
+}
 
 const ui = {
-  theme() {
+  theme(){
     themeBtn.classList.toggle('dark');
     const root = document.querySelector(':root');
     root.classList.toggle('dark');
-    themeBtn.classList.contains('dark')
-      ? storage.saveTheme('dark')
+    themeBtn.classList.contains('dark') 
+      ? storage.saveTheme('dark') 
       : storage.saveTheme('light');
   },
-  openModal() {
+  openModal(){
     modalContainer.classList.add('active');
     modalContainer.setAttribute('aria-hidden', 'false');
-    setTimeout(() => newHabitTitle.focus(), 300);
+    newHabitTitle.focus();
   },
-  closeModal() {
+  closeModal(){
     modalContainer.classList.remove('active');
     modalContainer.setAttribute('aria-hidden', 'true');
     newHabitTitle.value = '';
     ui.removeSelectedIcon();
   },
-  removeSelectedIcon() {
+  removeSelectedIcon(){
     icons.forEach(icon => {
       icon.classList.remove('selected');
-    });
+    })
   },
-  addNewHabit(title, icon, id, completed) {
+  addNewHabit(title, icon, id, completed){
     const habitDiv = document.createElement('div');
     habitDiv.classList.add('habit');
     habitDiv.innerHTML = `
-      <button class="habit-btn ${completed ? 'completed' : ''}" data-id="${id}" data-title="${title}">
-        <svg width="24" height="24" fill="none" viewBox="0 0 24 24">
-          ${icon}
-        </svg>
-      </button>
+      <button class="habit-btn ${completed === true ? 'completed' : ''}" data-id="${id}" data-title="${title}">
+      <svg width="24" height="24" fill="none" viewBox="0 0 24 24">
+        ${icon}
+      </svg>
+    </button>
     `;
     habitContainer.appendChild(habitDiv);
   },
-  refreshHabits() {
+  refreshHabits(){
     const uiHabits = document.querySelectorAll('.habit');
     uiHabits.forEach(habit => habit.remove());
     const currentHabits = storage.getHabits();
+    
     currentHabits.forEach(habit => {
       ui.addNewHabit(habit.title, habit.icon, habit.id, habit.completed);
     });
   },
   deleteHabit(id) {
     const habitToDelete = document.querySelector(`[data-id="${id}"]`);
-    if (habitToDelete) habitToDelete.remove();
+    habitToDelete.remove();
     ui.refreshHabits();
   }
-};
+}
 
 // EVENT LISTENERS
 
+// EVENT: window load
 window.addEventListener('DOMContentLoaded', () => {
+  //Load theme
   const theme = storage.checkTheme();
-  if (theme === 'dark') ui.theme();
+  if(theme === 'dark') ui.theme();
+  
+  //update uI
   ui.refreshHabits();
-});
+})
 
+// EVENT : theme button
 themeBtn.addEventListener('click', ui.theme);
 
+// EVENT: add habit btn
 createHabitBtn.addEventListener('click', ui.openModal);
 
+// EVENT: close modal
 cancelBtn.addEventListener('click', ui.closeModal);
 
+// EVENT: selected icon
 icons.forEach(icon => {
   icon.addEventListener('click', () => {
     ui.removeSelectedIcon();
@@ -126,18 +140,16 @@ icons.forEach(icon => {
   });
 });
 
-addBtn.addEventListener('click', () => {
-  const habitTitle = newHabitTitle.value.trim();
-  if (!habitTitle) return;
+// EVENT: add new habit btn
+addBtn.addEventListener('click', ()=> {
+  const habitTitle = newHabitTitle.value;
   let habitIcon;
   icons.forEach(icon => {
-    if (icon.classList.contains('selected')) {
-      habitIcon = icon.querySelector('svg').innerHTML;
-    }
+    if(!icon.classList.contains('selected')) return;
+    habitIcon = icon.querySelector('svg').innerHTML;
   });
-  if (!habitIcon) return;
-  const habitID = Date.now();
-  ui.addNewHabit(habitTitle, habitIcon, habitID, false);
+  const habitID = Math.random();
+  ui.addNewHabit(habitTitle, habitIcon, habitID);
   ui.closeModal();
   const habit = {
     title: habitTitle,
@@ -146,45 +158,42 @@ addBtn.addEventListener('click', () => {
     completed: false,
   };
   storage.saveHabit(habit);
-});
+})
 
+// EVENT: complete habit
 habitContainer.addEventListener('click', e => {
-  if (!e.target.classList.contains('habit-btn')) return;
+  if(!e.target.classList.contains('habit-btn')) return;
   e.target.classList.toggle('completed');
   storage.habitStatus(e.target.dataset.id);
-});
+})
 
+// Event: context menu
 habitContainer.addEventListener('contextmenu', e => {
-  if (!e.target.classList.contains('habit-btn')) return;
+  if(!e.target.classList.contains('habit-btn')) return;
   e.preventDefault();
   habitToBeDeleted = e.target.dataset.id;
   const { clientX: mouseX, clientY: mouseY } = e;
-  const menuWidth = contextMenu.offsetWidth;
-  const menuHeight = contextMenu.offsetHeight;
-  const maxX = window.innerWidth - menuWidth;
-  const maxY = window.innerHeight - menuHeight;
-  contextMenu.style.top = `${Math.min(mouseY, maxY)}px`;
-  contextMenu.style.left = `${Math.min(mouseX, maxX)}px`;
+  contextMenu.style.top = `${mouseY}px`;
+  contextMenu.style.left = `${mouseX}px`;
   const contextTitle = document.querySelector('#habitTitle');
   contextTitle.textContent = e.target.dataset.title;
   contextMenu.classList.add('active');
 });
 
+// Event: delete habit btn
 deleteBtn.addEventListener('click', () => {
   storage.deleteHabit(habitToBeDeleted);
   ui.deleteHabit(habitToBeDeleted);
   contextMenu.classList.remove('active');
 });
-
 window.addEventListener('click', e => {
-  if (contextMenu.classList.contains('active')) {
-    if (e.target.closest('.context-menu')) return;
+  if(contextMenu.classList.contains('active')){
+    if(e.target.closest('.context-menu')) return; 
     contextMenu.classList.remove('active');
-  }
+  };
 });
 
 window.addEventListener('keyup', e => {
-  if (e.key !== 'Escape') return;
-  if (modalContainer.classList.contains('active')) ui.closeModal();
+ if(e.key !== "Escape")return; if(modalContainer.classList.contains('active'))ui.closeModal();
   contextMenu.classList.remove('active');
 });
